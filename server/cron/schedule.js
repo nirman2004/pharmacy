@@ -4,12 +4,25 @@ const twilio = require("twilio");
 
 const accountSid = process.env.TWILIO_ACCOUNT_SID;
 const authToken = process.env.TWILIO_AUTH_TOKEN;
-const client = new twilio(accountSid, authToken);
+
+// Only initialize Twilio if valid credentials are provided
+let client = null;
+if (accountSid && authToken && accountSid.startsWith('AC')) {
+    client = new twilio(accountSid, authToken);
+    console.log("Twilio client initialized successfully");
+} else {
+    console.log("Twilio credentials not configured. SMS reminders will be disabled.");
+}
 
 const reminderModel = require("../models/reminder.model");
 const User = require("../models/user.model");
 
 cron.schedule("* * * * *", async () => {
+    // Skip if Twilio is not configured
+    if (!client) {
+        return;
+    }
+    
     const date = new Date();
     let hours = date.getHours();
     const minutes = date.getMinutes();
